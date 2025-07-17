@@ -25,6 +25,7 @@ services:
       AIRFLOW__DATABASE__SQL__ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@db:5432/airflow_db
     volumes: 
       - ./airflow/dags:/opt/airflow/dags
+      - ./api-request:/opt/airflow/api-request # added new line -Mount your api-request folder
     depends_on:
       - db
     networks:
