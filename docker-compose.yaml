@@ -1,4 +1,6 @@
 
+version: 3.8
+
 services:
   db:
     container_name: postgres_container
@@ -32,6 +34,8 @@ services:
       - my-network
     command: standalone
     
+
+
 
       
 networks:
