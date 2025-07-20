@@ -1,5 +1,5 @@
 
-version: 3.8
+# version: '3.8' # use only for compatility
 
 services:
   db:
@@ -34,6 +34,19 @@ services:
       - my-network
     command: standalone
     
+
+  dbt:
+    container_name: dbt_container
+    image: ghcr.io/dbt-labs/dbt-postgres:1.9.latest
+    volumes:
+      - ./dbt/my_project:/usr/app
+      - ./dbt:/root/.dbt
+    working_dir: /usr/app
+    depends_on:
+      - db
+    networks:
+      - my-network
+    command: run    #debug   #init my_project
 
 
 
