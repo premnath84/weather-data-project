@@ -28,6 +28,9 @@ services:
     volumes: 
       - ./airflow/dags:/opt/airflow/dags
       - ./api-request:/opt/airflow/api-request # added new line -Mount your api-request folder
+      - /var/run/docker.sock:/var/run/docker.sock  # add socket location for airflow DAG 
+    group_add:
+      - '1'
     depends_on:
       - db
     networks:
