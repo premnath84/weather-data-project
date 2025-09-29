@@ -1,10 +1,24 @@
 
 # version: '3.8' # use only for compatility
 
+x-superset-user: &superset-user root
+x-superset-volumes: &superset-volumes
+  # /app/pythonpath_docker will be appended to the PYTHONPATH in the final container
+  - ./docker:/app/docker
+  #- ./superset:/app/superset
+  - ./docker/superset_config.py:/app/pythonpath/superset_config.py
+
+
 services:
   db:
     container_name: postgres_container
     image:  postgres:14.17
+    # healthcheck:
+    #   test: ["CMD-SHELL", "pg_isready -U db_user"]
+    #   interval: 5s
+    #   timeout: 5s
+    #   retries: 5
+
     ports:
       - 5000:5432
     environment:
@@ -14,6 +28,7 @@ services:
     volumes:
       - ./postgres/data:/var/lib/postgresql/data
       - ./postgres/airflow_init.sql:/docker-entrypoint-initdb.d/airflow_init.sql
+      - ./postgres/superset_init.sql:/docker-entrypoint-initdb.d/superset_init.sql
     networks:
       - my-network
 
@@ -56,36 +71,32 @@ services:
     env_file:
       - path: docker/.env # default
         required: true
-      - path: docker/.env-local # optional override
-        required: false
-    build:
-      <<: *common-build
+
+    image: apache/superset:3.0.0-py310
     container_name: superset_app
     command: ["/app/docker/docker-bootstrap.sh", "app"]
     restart: unless-stopped
     ports:
       - 8088:8088
-      # When in cypress-mode ->
-      - 8081:8081
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     user: *superset-user
     depends_on:
       superset-init:
         condition: service_completed_successfully
     volumes: *superset-volumes
-
+    environment:
+      SUPERSET_LOG_LEVEL: "${SUPERSET_LOG_LEVEL:-info}"
+      DATABASE_DB: "${POSTGRES_DB}"
+    networks: 
+      - my-network
 
   superset-init:
-    build:
-      <<: *common-build
+    image: apache/superset:3.0.0-py310
     container_name: superset_init
     command: ["/app/docker/docker-init.sh"]
     env_file:
       - path: docker/.env # default
         required: true
-      - path: docker/.env-local # optional override
-        required: false
+
     depends_on:
       db:
         condition: service_started
@@ -93,8 +104,14 @@ services:
         condition: service_started
     user: *superset-user
     volumes: *superset-volumes
+    environment:
+      SUPERSET_LOAD_EXAMPLES: "${SUPERSET_LOAD_EXAMPLES:-yes}"
+      SUPERSET_LOG_LEVEL: "${SUPERSET_LOG_LEVEL:-info}"
+      DATABASE_DB: "${POSTGRES_DB}"
     healthcheck:
       disable: true
+    networks: 
+      - my-network
 
   redis:
     image: redis:7
@@ -104,12 +121,18 @@ services:
       - "127.0.0.1:6379:6379"
     volumes:
       - redis:/data
+    networks: 
+      - my-network
 
 
 
 networks:
   my-network:
     driver: bridge
+
+volumes:
+  redis:
+    external: false
 
 
 
